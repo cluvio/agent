@@ -253,6 +253,7 @@ dependencies = [
  "protocol",
  "quickcheck",
  "rand 0.10.3",
+ "rustls",
  "scopeguard",
  "sealed-boxes",
  "serde",

@@ -80,3 +80,17 @@ impl Client {
         Err(io::Error::new(io::ErrorKind::AddrNotAvailable, msg))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use tokio_rustls::rustls::{crypto::aws_lc_rs, NamedGroup};
+
+    /// The client sends a key share for the first group only (plus X25519 when that first group
+    /// is a hybrid), and the gateway takes a group it has a share for. So the hybrid group has to
+    /// come first, or every connection negotiates plain X25519.
+    #[test]
+    fn post_quantum_key_exchange_is_offered_first() {
+        let groups = aws_lc_rs::default_provider().kx_groups;
+        assert_eq!(groups[0].name(), NamedGroup::X25519MLKEM768);
+    }
+}

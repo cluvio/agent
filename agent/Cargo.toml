@@ -22,6 +22,10 @@ serde        = { version = "1.0.228", features = ["derive"] }
 socket2      = { version = "0.6.1", features = ["all"] }
 thiserror    = "2.0"
 tokio-rustls = { version = "0.26", default-features = false, features = ["logging", "aws-lc-rs"] }
+# Named only for its feature: without `prefer-post-quantum` rustls lists X25519MLKEM768 after
+# X25519, sends a key share for X25519 alone, and the gateway accepts that, so the connection
+# is classical. tokio-rustls's `default-features = false` above is what drops it.
+rustls       = { version = "0.23.46", default-features = false, features = ["prefer-post-quantum"] }
 tokio-util   = { version = "0.7.18", features = ["compat"] }
 util         = { path = "../util" }
 webpki-roots = "1.0"
