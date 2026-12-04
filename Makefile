@@ -89,18 +89,11 @@ docker-agent-release:
 	test -n "$(DOCKER_HUB_USERNAME)" # $$DOCKER_HUB_USERNAME
 	test -n "$(DOCKER_HUB_ACCESS_TOKEN)" # $$DOCKER_HUB_ACCESS_TOKEN
 	@echo "${DOCKER_HUB_ACCESS_TOKEN}" | docker login --username $(DOCKER_HUB_USERNAME) --password-stdin
-	docker manifest create cluvio/agent:$(AGENT_VERSION) \
-		--amend cluvio/agent:$(AGENT_VERSION)-arm64 \
-		--amend cluvio/agent:$(AGENT_VERSION)-x86_64
-	docker manifest annotate cluvio/agent:$(AGENT_VERSION) cluvio/agent:$(AGENT_VERSION)-x86_64 --arch amd64
-	docker manifest annotate cluvio/agent:$(AGENT_VERSION) cluvio/agent:$(AGENT_VERSION)-arm64 --arch arm64 --variant v8
-	docker manifest push cluvio/agent:$(AGENT_VERSION)
-	docker manifest create cluvio/agent:latest \
-		--amend cluvio/agent:$(AGENT_VERSION)-arm64 \
-		--amend cluvio/agent:$(AGENT_VERSION)-x86_64
-	docker manifest annotate cluvio/agent:latest cluvio/agent:$(AGENT_VERSION)-x86_64 --arch amd64
-	docker manifest annotate cluvio/agent:latest cluvio/agent:$(AGENT_VERSION)-arm64 --arch arm64 --variant v8
-	docker manifest push cluvio/agent:latest
+	docker buildx imagetools create \
+		-t cluvio/agent:$(AGENT_VERSION) \
+		-t cluvio/agent:latest \
+		cluvio/agent:$(AGENT_VERSION)-arm64 \
+		cluvio/agent:$(AGENT_VERSION)-x86_64
 
 deb-agent-x86_64: build-agent-x86_64-linux
 	cargo deb -p cluvio-agent --target=x86_64-unknown-linux-musl --no-build --no-strip
