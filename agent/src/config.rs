@@ -74,7 +74,9 @@ pub struct Config {
     pub ping_frequency: Duration,
 
     /// List of allowed domains or IPv4/IPv6 networks (per default there are no constraints).
-    #[serde(default = "default_net")]
+    ///
+    /// Both `allowed_addresses` and `allowed-addresses` is accepted.
+    #[serde(default = "default_net", alias = "allowed_addresses")]
     pub allowed_addresses: NonEmpty<Network>,
 
     /// Server settings.
@@ -181,4 +183,40 @@ fn default_net() -> NonEmpty<Network> {
         Network::Pat(DnsPattern::wildcard())
     ];
     NonEmpty::try_from(v).expect("3 element vector is not empty")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Config, Network};
+
+    const KEY: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+    fn load(toml: &str) -> Result<Config, config::ConfigError> {
+        config::Config::builder()
+            .add_source(config::File::from_str(toml, config::FileFormat::Toml))
+            .build()?
+            .try_deserialize()
+    }
+
+    fn allowed(c: &Config) -> Vec<String> {
+        c.allowed_addresses.iter().map(|n| match n {
+            Network::Ip(n)  => n.to_string(),
+            Network::Dns(n) => n.as_str().to_string(),
+            Network::Pat(p) => p.to_string()
+        }).collect()
+    }
+
+    #[test]
+    fn absent_allowlist_allows_everything() {
+        let c = load(&format!("secret-key = \"{KEY}\"\n[server]\nhost = \"gw.example.com\"\n")).unwrap();
+        assert_eq!(allowed(&c), ["0.0.0.0/0", "::/0", "*."]);
+    }
+
+    #[test]
+    fn both_spellings_of_the_allowlist_apply() {
+        for key in ["allowed-addresses", "allowed_addresses"] {
+            let toml = format!("secret-key = \"{KEY}\"\n{key} = [\"10.0.0.0/8\", \"*.corp.internal\"]\n[server]\nhost = \"gw.example.com\"\n");
+            assert_eq!(allowed(&load(&toml).unwrap()), ["10.0.0.0/8", "*.corp.internal"], "{key}");
+        }
+    }
 }
