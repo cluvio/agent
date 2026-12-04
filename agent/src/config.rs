@@ -57,8 +57,10 @@ pub struct Options {
 }
 
 /// Config file representation.
+/// Unknown keys are rejected: a misspelled `allowed-addresses` would otherwise leave the agent
+/// unrestricted without a word.
 #[derive(Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Config {
     /// The base64-encoded private key of this agent.
@@ -150,6 +152,7 @@ impl fmt::Debug for Config {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Server {
     /// The hostname of the remote server.
@@ -218,5 +221,14 @@ mod tests {
             let toml = format!("secret-key = \"{KEY}\"\n{key} = [\"10.0.0.0/8\", \"*.corp.internal\"]\n[server]\nhost = \"gw.example.com\"\n");
             assert_eq!(allowed(&load(&toml).unwrap()), ["10.0.0.0/8", "*.corp.internal"], "{key}");
         }
+    }
+
+    #[test]
+    fn unknown_keys_are_rejected() {
+        let top = format!("secret-key = \"{KEY}\"\nallowed-adresses = [\"10.0.0.0/8\"]\n[server]\nhost = \"gw.example.com\"\n");
+        assert!(load(&top).is_err());
+        // Below `[server]`, TOML makes it `server.allowed-addresses`.
+        let nested = format!("secret-key = \"{KEY}\"\n[server]\nhost = \"gw.example.com\"\nallowed-addresses = [\"10.0.0.0/8\"]\n");
+        assert!(load(&nested).is_err());
     }
 }

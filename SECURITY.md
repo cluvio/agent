@@ -72,6 +72,8 @@ resolver and connected to whatever addresses it resolves to, so a DNS entry trus
 to answer for the names it covers. To restrict the agent to IP networks alone, list only networks
 and enter database hosts in Cluvio as IP addresses: every DNS name is then refused.
 
+The agent refuses to start if its configuration file contains a key it does not know.
+
 
 [1]: https://nacl.cr.yp.to/box.html
 
