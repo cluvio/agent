@@ -5,7 +5,6 @@ use std::sync::Arc;
 use tokio::io;
 use tokio::net::TcpStream;
 use tokio_rustls::rustls::{self, ClientConfig};
-use tokio_rustls::rustls::crypto::{aws_lc_rs::{self, kx_group}, CryptoProvider};
 use tokio_rustls::TlsConnector;
 use util::HostName;
 
@@ -45,19 +44,7 @@ impl Client {
             }
         }
 
-        // Key exchange groups in order of preference.
-        let provider = CryptoProvider {
-            kx_groups: vec![
-                kx_group::X25519MLKEM768,
-                kx_group::X25519,
-                kx_group::SECP256R1,
-                kx_group::SECP384R1
-            ],
-            ..aws_lc_rs::default_provider()
-        };
-
-        let cfg = ClientConfig::builder_with_provider(Arc::new(provider))
-            .with_protocol_versions(&[&rustls::version::TLS13])?
+        let cfg = ClientConfig::builder_with_protocol_versions(&[&rustls::version::TLS13])
             .with_root_certificates(root_store)
             .with_no_client_auth();
 
