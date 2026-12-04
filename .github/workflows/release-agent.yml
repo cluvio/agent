@@ -85,10 +85,10 @@ jobs:
       - name: Checkout repository.
         uses: actions/checkout@v7
 
-      - name: Install Docker build dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y qemu-user-static binfmt-support
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
 
       - name: Show Docker Builders
         run: docker buildx ls
