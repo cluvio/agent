@@ -7,12 +7,12 @@ e.g `gateway.us.cluvio.com`.
 ## TLS
 
 The connection between Cluvio and the agent uses TLS 1.3 over TCP.
-The agent offers rustls's defaults for its `aws-lc-rs` provider, in order of
+The agent offers these cipher suites and key exchange groups, in order of
 preference, and the Cluvio server picks the first one it supports:
 
-- cipher suites: `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`,
-  `TLS_CHACHA20_POLY1305_SHA256`;
-- key exchange groups: `x25519`, `secp256r1`, `secp384r1`, `X25519MLKEM768`.
+- cipher suites, rustls's defaults for its `aws-lc-rs` provider: `TLS_AES_256_GCM_SHA384`,
+  `TLS_AES_128_GCM_SHA256`, `TLS_CHACHA20_POLY1305_SHA256`;
+- key exchange groups: `X25519MLKEM768`, `x25519`, `secp256r1`, `secp384r1`.
 
 Once the TLS handshake completes successfully, the Cluvio server has authenticated itself to the agent.
 

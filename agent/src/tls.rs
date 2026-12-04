@@ -5,6 +5,7 @@ use std::sync::Arc;
 use tokio::io;
 use tokio::net::TcpStream;
 use tokio_rustls::rustls::{self, ClientConfig};
+use tokio_rustls::rustls::crypto::{aws_lc_rs::{self, kx_group}, CryptoProvider};
 use tokio_rustls::TlsConnector;
 use util::HostName;
 
@@ -44,7 +45,19 @@ impl Client {
             }
         }
 
-        let cfg = ClientConfig::builder_with_protocol_versions(&[&rustls::version::TLS13])
+        // Key exchange groups in order of preference.
+        let provider = CryptoProvider {
+            kx_groups: vec![
+                kx_group::X25519MLKEM768,
+                kx_group::X25519,
+                kx_group::SECP256R1,
+                kx_group::SECP384R1
+            ],
+            ..aws_lc_rs::default_provider()
+        };
+
+        let cfg = ClientConfig::builder_with_provider(Arc::new(provider))
+            .with_protocol_versions(&[&rustls::version::TLS13])?
             .with_root_certificates(root_store)
             .with_no_client_auth();
 
@@ -78,5 +91,22 @@ impl Client {
 
         let msg = format!("could not connect to any address of {}", host);
         Err(io::Error::new(io::ErrorKind::AddrNotAvailable, msg))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Client;
+    use crate::Config;
+    use tokio_rustls::rustls::NamedGroup;
+    use util::HostName;
+
+    #[test]
+    fn post_quantum_key_exchange_is_offered_first() {
+        let host   = HostName::try_from("gateway.example.com").unwrap();
+        let config = Config::new(sealed_boxes::gen_secret_key(), host, 443);
+        let client = Client::new(&config).unwrap();
+        let groups = &client.config.crypto_provider().kx_groups;
+        assert_eq!(groups[0].name(), NamedGroup::X25519MLKEM768);
     }
 }
