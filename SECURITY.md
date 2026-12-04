@@ -6,11 +6,15 @@ e.g `gateway.us.cluvio.com`.
 
 ## TLS
 
-The connection between Cluvio and the agent is using TLSv1.3 over TCP. As key exchange
-protocol X25519 is used (ephemeral elliptic curve diffie hellman over curve 25519). The
-ciphersuite is `CHACHA20_POLY1305_SHA256`, i.e. bulk encryption uses as AEAD cipher
-ChaCha20 with Poly1305. Once the TLS handshake completes successfully, the Cluvio server
-has authenticated itself to the agent.
+The connection between Cluvio and the agent uses TLS 1.3 over TCP.
+The agent offers rustls's defaults for its `aws-lc-rs` provider, in order of
+preference, and the Cluvio server picks the first one it supports:
+
+- cipher suites: `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`,
+  `TLS_CHACHA20_POLY1305_SHA256`;
+- key exchange groups: `x25519`, `secp256r1`, `secp384r1`, `X25519MLKEM768`.
+
+Once the TLS handshake completes successfully, the Cluvio server has authenticated itself to the agent.
 
 ## Authentication
 
@@ -50,8 +54,9 @@ application protocol traffic is allowed.
 
 The Cluvio Server instructs the agent to open a connection to upstream systems, bidirectionally
 forwarding traffic from upstream to Cluvio. By default there are no restrictions on upstream
-addresses. The agent can be configured to allow only some, with the top-level `allowed-addresses`
-key in its configuration file (it must appear before the `[server]` section):
+addresses the agent connects to. To restrict the agent to specific upstream IP addresses or
+hostnames use the top-level `allowed-addresses` config key in the configuration file
+(it must appear before the `[server]` section). For example:
 
 ```toml
 allowed-addresses = ["10.0.0.0/8", "db.example.internal", "*.example.internal"]
@@ -59,21 +64,62 @@ allowed-addresses = ["10.0.0.0/8", "db.example.internal", "*.example.internal"]
 
 Each entry is one of:
 
-- an IP network in CIDR notation, which allows upstream IP addresses within it;
-- a DNS name, which allows exactly that name;
-- a DNS pattern such as `*.example.internal`, which allows the names it matches according to
+- An IP network in CIDR notation.
+- A DNS name.
+- A DNS pattern such as `*.example.internal`, which allows the names it matches according to
 https://datatracker.ietf.org/doc/html/rfc6265#section-5.1.3.
 
-An upstream address is allowed if it matches any entry. Should it match none, the agent does not
-attempt to connect to it. Cluvio sends either an IP address or a DNS name, depending on how the
-database host was entered in Cluvio. An IP address is only ever compared with IP networks, and a
-DNS name only with names and patterns. A name that is allowed is resolved with the agent's system
-resolver and connected to whatever addresses it resolves to, so a DNS entry trusts that resolver
-to answer for the names it covers. To restrict the agent to IP networks alone, list only networks
-and enter database hosts in Cluvio as IP addresses: every DNS name is then refused.
+An upstream address is allowed if it matches any entry in the list. Should it match none, the agent
+does not attempt to connect to it. Cluvio servers send either an IP address or a DNS name, depending
+on how the database host was entered in Cluvio. An IP address is only ever compared with IP
+networks, and a DNS name only with names and patterns. A name that is allowed is resolved with the
+agent's system resolver and connected to whatever addresses it resolves to, so a DNS entry trusts
+that resolver to answer for the names it covers. To restrict the agent to IP networks alone, list
+only networks and enter database hosts in Cluvio as IP addresses: every DNS name is then refused.
 
 The agent refuses to start if its configuration file contains a key it does not know.
 
+## Reporting a vulnerability
+
+Report vulnerabilities privately through GitHub's
+[private vulnerability reporting](https://github.com/cluvio/agent/security/advisories/new) for this
+repository, not in a public issue. There is no bug bounty.
+
+### In scope
+
+A defect in the agent that lets a party other than the authenticated Cluvio server affect it, or
+that breaks a guarantee this document makes. For example:
+
+- Connecting to, or relaying traffic for, anyone other than a Cluvio server.
+- The agent connecting to an upstream address that matches no entry of a configured
+  `allowed-addresses`.
+- Disclosure of the agent's secret key without direct access to the agent host's file system.
+- Memory-safety defects, or crashes that a party without control of a Cluvio server can trigger.
+
+### Out of scope
+
+- Behaviour that requires control of Cluvio's servers. The agent is designed to connect where the
+  authenticated Cluvio server asks it to, based on the Cluvio user's datasource configuration and
+  within the bounds of what `allowed-addresses` allows.
+- Documented behaviour, including that upstream addresses are unrestricted by default and that a
+  DNS entry in `allowed-addresses` trusts the system resolver (see
+  [Upstream connections](#upstream-connections)).
+- Missing hardening or defence in depth with no demonstrated way to exploit it.
+- Attacks that require write access to the agent's configuration file or administrative access to
+  the machine it runs on.
+- Vulnerabilities in dependencies that you have not shown to affect the agent. Report those
+  upstream.
+- Output of automated scanners or code-review tools that has not been reproduced against a running
+  agent.
+
+### What a report needs
+
+- The agent version, and the platform it ran on.
+- A reproduction against an agent built from this repository: what you sent, what the agent did,
+  and what it should have done instead.
+- What an attacker gains, and what they need to have before they start.
+
+Do not send traffic to Cluvio's servers or to agents you do not run.
 
 [1]: https://nacl.cr.yp.to/box.html
 
