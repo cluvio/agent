@@ -49,13 +49,28 @@ application protocol traffic is allowed.
 ## Upstream connections
 
 The Cluvio Server instructs the agent to open a connection to upstream systems, bidirectionally
-forwarding traffic from upstream to Cluvio. The agent can be configured to whitelist addresses
-which it considers valid. For that purpose, the configuration file may contain a list of addresses in the
-`allowed_addresses` key. The format of each address can be an IP network in CIDR notation in which
-case any upstream IP address must lie within this network, a DNS name or a DNS pattern which is
-matched according to https://datatracker.ietf.org/doc/html/rfc6265#section-5.1.3. Should the
-upstream address not be whitelisted, the agent will not attempt to connect to it. By default there
-are no restrictions on upstream addresses.
+forwarding traffic from upstream to Cluvio. By default there are no restrictions on upstream
+addresses. The agent can be configured to allow only some, with the top-level `allowed-addresses`
+key in its configuration file (it must appear before the `[server]` section):
+
+```toml
+allowed-addresses = ["10.0.0.0/8", "db.example.internal", "*.example.internal"]
+```
+
+Each entry is one of:
+
+- an IP network in CIDR notation, which allows upstream IP addresses within it;
+- a DNS name, which allows exactly that name;
+- a DNS pattern such as `*.example.internal`, which allows the names it matches according to
+https://datatracker.ietf.org/doc/html/rfc6265#section-5.1.3.
+
+An upstream address is allowed if it matches any entry. Should it match none, the agent does not
+attempt to connect to it. Cluvio sends either an IP address or a DNS name, depending on how the
+database host was entered in Cluvio. An IP address is only ever compared with IP networks, and a
+DNS name only with names and patterns. A name that is allowed is resolved with the agent's system
+resolver and connected to whatever addresses it resolves to, so a DNS entry trusts that resolver
+to answer for the names it covers. To restrict the agent to IP networks alone, list only networks
+and enter database hosts in Cluvio as IP addresses: every DNS name is then refused.
 
 
 [1]: https://nacl.cr.yp.to/box.html
