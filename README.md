@@ -118,6 +118,10 @@ and writes the configuration itself:
 - __`AGENT_SECRET_KEY`__: the `secret-key` value from the configuration file downloaded from Cluvio.
 - __`LOCATION`__: `eu` or `us`, the region of the Cluvio account. Alternatively,
 __`AGENT_GATEWAY_HOST`__ names the gateway host directly.
+- __`AGENT_ALLOWED_ADDRESSES`__ (optional): a comma-separated list of the upstream addresses the
+agent may connect to, e.g. `10.0.0.0/8,db.example.internal`. It becomes the `allowed-addresses`
+setting described in [SECURITY.md](/SECURITY.md#upstream-connections); without it the agent is not
+restricted.
 
 A database on the same machine is reached through `host.docker.internal` (with
 `--add-host host.docker.internal:host-gateway` on Linux), not through `localhost`.
